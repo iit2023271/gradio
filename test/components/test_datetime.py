@@ -168,11 +168,33 @@ class TestDateTimePostprocess:
         assert dt.postprocess(1500000000) == "2017-07-14 04:40:00"
 
     def test_postprocess_datetime_with_utc_timezone(self):
-        """datetime objects with timezone info are formatted as-is."""
+        """Timezone-aware datetime objects are converted to the configured timezone."""
         dt = gr.DateTime(type="datetime", timezone="US/Pacific")
         utc_dt = datetime(2020, 2, 1, 8, 10, 25, tzinfo=timezone.utc)
         result = dt.postprocess(utc_dt)
-        assert result == "2020-02-01 08:10:25"
+        assert result == "2020-02-01 00:10:25"
+
+    def test_postprocess_aware_datetime_matches_timestamp(self):
+        dt = gr.DateTime(type="datetime", timezone="Asia/Shanghai")
+        utc_dt = datetime(2026, 1, 1, 12, 0, tzinfo=timezone.utc)
+        assert dt.postprocess(utc_dt) == dt.postprocess(utc_dt.timestamp())
+
+    def test_postprocess_aware_datetime_round_trip_preserves_instant(self):
+        dt = gr.DateTime(type="datetime", timezone="Asia/Shanghai")
+        utc_dt = datetime(2026, 1, 1, 12, 0, tzinfo=timezone.utc)
+        round_tripped = dt.preprocess(dt.postprocess(utc_dt))
+        assert round_tripped.timestamp() == utc_dt.timestamp()
+
+    def test_postprocess_aware_datetime_round_trip_no_timezone(self):
+        dt = gr.DateTime(type="datetime")
+        utc_dt = datetime(2026, 1, 1, 12, 0, tzinfo=timezone.utc)
+        round_tripped = dt.preprocess(dt.postprocess(utc_dt))
+        assert round_tripped.timestamp() == utc_dt.timestamp()
+
+    def test_postprocess_naive_datetime_unchanged_with_timezone(self):
+        dt = gr.DateTime(type="datetime", timezone="Asia/Shanghai")
+        naive_dt = datetime(2026, 1, 1, 12, 0)
+        assert dt.postprocess(naive_dt) == "2026-01-01 12:00:00"
 
 
 class TestGetDatetimeFromStr:
